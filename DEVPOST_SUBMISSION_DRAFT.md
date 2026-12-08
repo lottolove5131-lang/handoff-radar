@@ -5,6 +5,9 @@
 - **Target Tracks & Bonus Prizes:**
   - **Primary Category:** Apps for Business Teams
   - **Bonus Prizes:** Teamwork Graph · Best Marketplace Published App (Runs on Atlassian)
+- **Public GitHub Repository:** `https://github.com/lottolove5131-lang/handoff-radar`
+- **Public YouTube Demo Video (`한 자리 필름`, 2:01 narrated):** `https://youtu.be/vRFNPmBoJ8A`
+- **Public Forge Install Link:** `Desktop/공모전/_work/agy_1208/codegeist_handoff_radar/INSTALL_LINK.txt` (Production v2.0.0, `Runs on Atlassian` eligible)
 - **Built With:** `atlassian-forge`, `jira`, `confluence`, `rovo`, `teamwork-graph`, `forge-ui-kit`, `forge-kvs`, `nodejs`, `react`
 
 ---
