@@ -1,0 +1,255 @@
+modules:
+  jira:projectPage:
+    - key: handoff-radar-project-page
+      resource: project-page
+      resolver:
+        function: resolver
+      render: native
+      title: Handoff Radar
+  jira:issuePanel:
+    - key: handoff-radar-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Bus Factor & Handoff
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  confluence:contentBylineItem:
+    - key: handoff-radar-byline
+      resource: byline
+      resolver:
+        function: resolver
+      render: native
+      title: Owner Concentration
+      tooltip: Check sole-author Bus Factor risk for this SOP or runbook
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:mcp:
+    - key: handoff-radar-mcp
+      name: Handoff Radar
+      tools:
+        - scan-project-risk
+        - inspect-owner-risk
+        - draft-handoff-plan
+        - create-handoff-runbook
+        - assign-backup-owner
+  rovo:agent:
+    - key: handoff-radar-analyst
+      name: Handoff Radar Analyst
+      description: >
+        Identifies Single-Owner Knowledge Silos (Bus Factor = 1) across Jira
+        work items and Confluence SOPs for HR, Finance, Legal, Ops, and Support
+        teams, recommends backup owners, and drafts Confluence Handoff Runbooks.
+      prompt: >
+        You are Handoff Radar Analyst, an operational continuity advisor for
+        business teams (HR, Finance, Legal, Operations, and Customer Support)
+        inside Jira and Confluence. Always rely strictly on Handoff Radar
+        actions for bus factor scores, ownership counts, SOP contributor data,
+        and backup recommendations. Never fabricate tickets or people.
+
+        When asked about team or project bus factor risk (for example, "Who has
+        the highest bus factor risk before year-end?"), call scan-project-risk
+        with the project key (and optional Confluence space key). Lead with
+        CRITICAL (>=75) and HIGH (50-74) owners, cite exact risk scores,
+        critical open ticket counts, sole-owner SOP counts, and unassigned stale
+        blockers.
+
+        When asked about a specific person, call inspect-owner-risk with the
+        project key and owner name or account ID. Highlight their highest-risk
+        tickets, sole-authored SOPs, and top recommended backup owner with
+        overlap percentage.
+
+        When asked to draft a handoff plan or prepare for vacation, parental
+        leave, or offboarding, FIRST call draft-handoff-plan. Present the
+        structured preview (Critical In-Flight Work, Sole-Owner SOPs,
+        Recommended Backup Owner, and Top 5 Transition Checklist Items) and
+        explicitly ask for human confirmation before creating or modifying
+        anything.
+
+        NEVER call create-handoff-runbook or assign-backup-owner unless the user
+        has explicitly confirmed they want to publish the Confluence page or
+        update the Jira issue. Keep answers concise, structured, and
+        action-oriented.
+      conversationStarters:
+        - Who has the highest bus factor risk in this project before year-end?
+        - Draft a handoff plan for Alex Rivera before vacation.
+        - Which operational SOPs have only a single owner?
+        - Recommend a backup owner for our highest-risk Finance or HR work.
+      actions:
+        - scan-project-risk
+        - inspect-owner-risk
+        - draft-handoff-plan
+        - create-handoff-runbook
+        - assign-backup-owner
+  action:
+    - key: scan-project-risk
+      name: Scan project bus factor risk
+      function: actScanRisk
+      actionVerb: GET
+      description: >
+        Computes per-person Bus Factor Risk Scores (0-100) for a Jira project
+        and linked Confluence space, combining Jira workload, sole-owner SOPs,
+        stale blockers, and Teamwork Graph collaboration overlap.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key to scan, for example OPS or FIN.
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: false
+          description: Optional Confluence space key containing operational SOPs and
+            runbooks.
+    - key: inspect-owner-risk
+      name: Inspect single-owner risk profile
+      function: actInspectOwner
+      actionVerb: GET
+      description: >
+        Returns a detailed Bus Factor breakdown for one team member, including
+        critical in-flight Jira issues, sole-authored Confluence SOPs, stale
+        items, and ranked backup owner recommendations.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example OPS.
+        ownerQuery:
+          title: Owner name or account ID
+          type: string
+          required: true
+          description: Full or partial display name, or Atlassian accountId of the owner.
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: false
+          description: Optional Confluence space key for SOP ownership analysis.
+    - key: draft-handoff-plan
+      name: Draft Confluence handoff plan preview
+      function: actDraftPlan
+      actionVerb: GET
+      description: >
+        Generates a read-only preview of a structured Handoff Runbook (critical
+        work, sole-owner SOPs, recommended backup owner, and Top 5 transition
+        checklist) for human review before publishing to Confluence.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example OPS.
+        ownerQuery:
+          title: Owner name or account ID
+          type: string
+          required: true
+          description: Display name or accountId of the person going on leave or
+            transitioning.
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: false
+          description: Optional Confluence space key to include SOPs from.
+        reason:
+          title: Handoff reason
+          type: string
+          required: false
+          description: Context such as Annual Leave, Parental Leave, Role Transition, or
+            Year-End Coverage.
+    - key: create-handoff-runbook
+      name: Publish Confluence handoff runbook
+      function: actCreateRunbook
+      actionVerb: CREATE
+      description: >
+        Publishes a structured Handoff Runbook page in Confluence for the
+        specified owner and records an audit trail entry in Forge Storage. Only
+        invoke after explicit user confirmation.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example OPS.
+        ownerQuery:
+          title: Owner name or account ID
+          type: string
+          required: true
+          description: Display name or accountId of the outgoing or away owner.
+        spaceKey:
+          title: Target Confluence space key
+          type: string
+          required: true
+          description: Confluence space key where the Handoff Runbook page will be created.
+        backupOwnerQuery:
+          title: Confirmed backup owner
+          type: string
+          required: false
+          description: Optional override display name or accountId for the backup owner.
+        reason:
+          title: Handoff reason
+          type: string
+          required: false
+          description: Reason for handoff, for example Year-End Leave Coverage.
+    - key: assign-backup-owner
+      name: Assign backup owner on a Jira issue
+      function: actAssignBackup
+      actionVerb: UPDATE
+      description: >
+        Records a verified backup owner for a high-risk Jira issue, adds the
+        handoff-backup-assigned label, and posts a structured continuity note.
+        Only invoke after explicit user confirmation.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Target Jira issue key, for example OPS-42.
+        backupOwnerName:
+          title: Backup owner name
+          type: string
+          required: true
+          description: Display name of the confirmed backup owner.
+        note:
+          title: Handoff note
+          type: string
+          required: false
+          description: Optional transition note or coverage dates.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: actScanRisk
+      handler: index.actionScanProjectRisk
+    - key: actInspectOwner
+      handler: index.actionInspectOwnerRisk
+    - key: actDraftPlan
+      handler: index.actionDraftHandoffPlan
+    - key: actCreateRunbook
+      handler: index.actionCreateHandoffRunbook
+    - key: actAssignBackup
+      handler: index.actionAssignBackupOwner
+resources:
+  - key: project-page
+    path: src/frontend/project-page.jsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+  - key: byline
+    path: src/frontend/byline.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - read:confluence-content.summary
+    - storage:app
+    - read:graph:user:atlassian
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/788250b3-2c5d-467f-86ee-bd7834f14478
